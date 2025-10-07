@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:dev_buddy/services/cashflow_service.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class CashflowHeader extends StatefulWidget {
-  const CashflowHeader({Key? key}) : super(key: key);
+  final Function(VoidCallback)? onInitialized;
+
+  const CashflowHeader({Key? key, this.onInitialized}) : super(key: key);
 
   @override
   State<CashflowHeader> createState() => _CashflowHeaderState();
@@ -13,11 +16,30 @@ class _CashflowHeaderState extends State<CashflowHeader> {
   double _totalBalance = 0.0;
   double _totalIncome = 0.0;
   double _totalExpenses = 0.0;
+  bool _isBalanceVisible = true;
 
   @override
   void initState() {
     super.initState();
+    _loadBalanceVisibility();
     _loadFinancialSummary();
+
+    // Register refresh callback
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.onInitialized?.call(refreshData);
+    });
+  }
+
+  Future<void> _loadBalanceVisibility() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _isBalanceVisible = prefs.getBool('balance_visible') ?? true;
+    });
+  }
+
+  Future<void> _saveBalanceVisibility() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('balance_visible', _isBalanceVisible);
   }
 
   Future<void> _loadFinancialSummary() async {
@@ -29,6 +51,11 @@ class _CashflowHeaderState extends State<CashflowHeader> {
     });
   }
 
+  // Public method untuk refresh dari luar
+  void refreshData() {
+    _loadFinancialSummary();
+  }
+
   String _formatCurrency(double amount) {
     final formatter = NumberFormat.currency(
       locale: 'id_ID',
@@ -36,6 +63,21 @@ class _CashflowHeaderState extends State<CashflowHeader> {
       decimalDigits: 0,
     );
     return formatter.format(amount);
+  }
+
+  String _formatHiddenCurrency() {
+    return 'Rp ••••••';
+  }
+
+  String _getDisplayAmount(double amount) {
+    return _isBalanceVisible ? _formatCurrency(amount) : _formatHiddenCurrency();
+  }
+
+  void _toggleBalanceVisibility() async {
+    setState(() {
+      _isBalanceVisible = !_isBalanceVisible;
+    });
+    await _saveBalanceVisibility();
   }
 
   @override
@@ -82,16 +124,31 @@ class _CashflowHeaderState extends State<CashflowHeader> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Total Balance',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.white70,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Total Balance',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: Colors.white70,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _toggleBalanceVisibility,
+                          icon: Icon(
+                            _isBalanceVisible ? Icons.visibility : Icons.visibility_off,
+                            color: Colors.white70,
+                            size: 20,
+                          ),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _formatCurrency(_totalBalance),
+                      _getDisplayAmount(_totalBalance),
                       style: const TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
@@ -114,7 +171,7 @@ class _CashflowHeaderState extends State<CashflowHeader> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              _formatCurrency(_totalIncome),
+                              _getDisplayAmount(_totalIncome),
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -135,7 +192,7 @@ class _CashflowHeaderState extends State<CashflowHeader> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              _formatCurrency(_totalExpenses),
+                              _getDisplayAmount(_totalExpenses),
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,

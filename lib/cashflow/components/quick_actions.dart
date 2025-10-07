@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:dev_buddy/cashflow/screens/add_transaction_screen.dart';
+import 'package:dev_buddy/cashflow/screens/deleted_transactions_screen.dart';
 
 class QuickActions extends StatelessWidget {
-  const QuickActions({Key? key}) : super(key: key);
+  final VoidCallback? onRefresh;
+
+  const QuickActions({Key? key, this.onRefresh}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -13,10 +16,7 @@ class QuickActions extends StatelessWidget {
         children: [
           const Text(
             'Quick Actions',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 15),
           Row(
@@ -38,6 +38,16 @@ class QuickActions extends StatelessWidget {
                   Icons.remove_circle,
                   Colors.red,
                   () => _navigateToAddTransaction(context, 'expense'),
+                ),
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: _buildActionButton(
+                  context,
+                  'Deleted History',
+                  Icons.history,
+                  Colors.orange,
+                  () => _navigateToDeletedHistory(context),
                 ),
               ),
             ],
@@ -65,11 +75,7 @@ class QuickActions extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Icon(
-              icon,
-              size: 30,
-              color: color,
-            ),
+            Icon(icon, size: 30, color: color),
             const SizedBox(height: 8),
             Text(
               title,
@@ -85,11 +91,21 @@ class QuickActions extends StatelessWidget {
     );
   }
 
-  void _navigateToAddTransaction(BuildContext context, String type) {
-    Navigator.push(
+  void _navigateToAddTransaction(BuildContext context, String type) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => AddTransactionScreen(initialType: type),
+      ),
+    );
+    onRefresh?.call();
+  }
+
+  void _navigateToDeletedHistory(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const DeletedTransactionsScreen(),
       ),
     );
   }

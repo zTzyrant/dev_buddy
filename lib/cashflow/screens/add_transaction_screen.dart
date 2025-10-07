@@ -7,7 +7,8 @@ import 'package:uuid/uuid.dart';
 class AddTransactionScreen extends StatefulWidget {
   final String initialType;
 
-  const AddTransactionScreen({Key? key, this.initialType = 'expense'}) : super(key: key);
+  const AddTransactionScreen({Key? key, this.initialType = 'expense'})
+    : super(key: key);
 
   @override
   State<AddTransactionScreen> createState() => _AddTransactionScreenState();
@@ -31,7 +32,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     '10,000',
     '50,000',
     '100,000',
-    '1,000,000'
+    '1,000,000',
   ];
 
   @override
@@ -100,10 +101,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   void _showErrorSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-      ),
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
     );
   }
 
@@ -111,24 +109,22 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          'Add ${_selectedType == 'income' ? 'Income' : 'Expense'}',
-        ),
+        title: Text('Add ${_selectedType == 'income' ? 'Income' : 'Expense'}'),
         backgroundColor: _selectedType == 'income' ? Colors.green : Colors.red,
         foregroundColor: Colors.white,
         actions: [
           IconButton(
             onPressed: _isLoading ? null : _saveTransaction,
             icon: _isLoading
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2,
-                  ),
-                )
-              : const Icon(Icons.save),
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2,
+                    ),
+                  )
+                : const Icon(Icons.save),
           ),
         ],
       ),
@@ -171,17 +167,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               _buildDescriptionField(),
               const SizedBox(height: 30),
 
-              // Quick Amount Buttons
-              _buildQuickAmountButtons(),
-              const SizedBox(height: 30),
-
               // Save Button
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _saveTransaction,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _selectedType == 'income' ? Colors.green : Colors.red,
+                    backgroundColor: _selectedType == 'income'
+                        ? Colors.green
+                        : Colors.red,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
@@ -189,14 +183,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     ),
                   ),
                   child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : Text(
-                        'Save ${_selectedType == 'income' ? 'Income' : 'Expense'}',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : Text(
+                          'Save ${_selectedType == 'income' ? 'Income' : 'Expense'}',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
                 ),
               ),
             ],
@@ -225,14 +219,18 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
-                  color: _selectedType == 'income' ? Colors.green : Colors.transparent,
+                  color: _selectedType == 'income'
+                      ? Colors.green
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'Income',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: _selectedType == 'income' ? Colors.white : Colors.grey[600],
+                    color: _selectedType == 'income'
+                        ? Colors.white
+                        : Colors.grey[600],
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -249,14 +247,18 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
-                  color: _selectedType == 'expense' ? Colors.red : Colors.transparent,
+                  color: _selectedType == 'expense'
+                      ? Colors.red
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'Expense',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: _selectedType == 'expense' ? Colors.white : Colors.grey[600],
+                    color: _selectedType == 'expense'
+                        ? Colors.white
+                        : Colors.grey[600],
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -274,10 +276,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       children: [
         const Text(
           'Date',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         InkWell(
@@ -326,10 +325,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       children: [
         const Text(
           'Description (Optional)',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         TextFormField(
@@ -350,10 +346,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       children: [
         const Text(
           'Quick Amount',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -361,12 +354,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           runSpacing: 10,
           children: _quickAmounts.map((amount) {
             return ActionChip(
-              label: Text('Rp $amount'),
+              label: Text('$amount'),
               onPressed: () {
                 // Clean the amount and format with proper currency
                 final cleanAmount = amount.replaceAll(RegExp(r'[^\d]'), '');
                 final amountValue = double.tryParse(cleanAmount) ?? 0;
-                final formattedAmount = CashflowService.formatCurrency(amountValue);
+                final formattedAmount = CashflowService.formatCurrency(
+                  amountValue,
+                );
                 _amountController.text = formattedAmount;
               },
               backgroundColor: Theme.of(context).primaryColor.withOpacity(0.1),

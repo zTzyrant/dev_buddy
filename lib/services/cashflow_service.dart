@@ -46,9 +46,42 @@ class Transaction {
   }
 }
 
+class DeletedTransaction {
+  final String id;
+  final Transaction transaction;
+  final DateTime deletedAt;
+  final String reason;
+
+  DeletedTransaction({
+    required this.id,
+    required this.transaction,
+    required this.deletedAt,
+    this.reason = '',
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'transaction': transaction.toJson(),
+      'deletedAt': deletedAt.toIso8601String(),
+      'reason': reason,
+    };
+  }
+
+  factory DeletedTransaction.fromJson(Map<String, dynamic> json) {
+    return DeletedTransaction(
+      id: json['id'],
+      transaction: Transaction.fromJson(json['transaction']),
+      deletedAt: DateTime.parse(json['deletedAt']),
+      reason: json['reason'] ?? '',
+    );
+  }
+}
+
 class CashflowService {
   static const String _transactionsKey = 'transactions';
   static const String _notesKey = 'transaction_notes';
+  static const String _deletedTransactionsKey = 'deleted_transactions';
 
   // Save a transaction
   static Future<void> saveTransaction(Transaction transaction) async {
@@ -105,14 +138,103 @@ class CashflowService {
     };
   }
 
-  // Delete a transaction
-  static Future<void> deleteTransaction(String transactionId) async {
+  // Get transaction by ID
+  static Future<Transaction?> getTransactionById(String transactionId) async {
+    final transactions = await getTransactions();
+    try {
+      return transactions.firstWhere((t) => t.id == transactionId);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Delete a transaction with history
+  static Future<void> deleteTransaction(String transactionId, {String reason = ''}) async {
     final prefs = await SharedPreferences.getInstance();
     final transactions = await getTransactions();
-    transactions.removeWhere((t) => t.id == transactionId);
 
+    // Find the transaction to delete
+    final transactionIndex = transactions.indexWhere((t) => t.id == transactionId);
+    if (transactionIndex == -1) return;
+
+    final transaction = transactions[transactionIndex];
+
+    // Add to deleted history
+    await _addToDeletedHistory(transaction, reason);
+
+    // Remove from active transactions
+    transactions.removeAt(transactionIndex);
     final transactionsJson = transactions.map((t) => t.toJson()).toList();
     await prefs.setString(_transactionsKey, json.encode(transactionsJson));
+  }
+
+  // Add transaction to deleted history
+  static Future<void> _addToDeletedHistory(Transaction transaction, String reason) async {
+    final prefs = await SharedPreferences.getInstance();
+    final deletedTransactions = await getDeletedTransactions();
+
+    final deletedTransaction = DeletedTransaction(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      transaction: transaction,
+      deletedAt: DateTime.now(),
+      reason: reason,
+    );
+
+    deletedTransactions.add(deletedTransaction);
+
+    // Keep only last 100 deleted transactions
+    if (deletedTransactions.length > 100) {
+      deletedTransactions.removeRange(0, deletedTransactions.length - 100);
+    }
+
+    final deletedJson = deletedTransactions.map((dt) => dt.toJson()).toList();
+    await prefs.setString(_deletedTransactionsKey, json.encode(deletedJson));
+  }
+
+  // Get all deleted transactions
+  static Future<List<DeletedTransaction>> getDeletedTransactions() async {
+    final prefs = await SharedPreferences.getInstance();
+    final deletedString = prefs.getString(_deletedTransactionsKey);
+
+    if (deletedString == null) return [];
+
+    try {
+      final List<dynamic> deletedJson = json.decode(deletedString);
+      return deletedJson.map((json) => DeletedTransaction.fromJson(json)).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // Restore a deleted transaction
+  static Future<void> restoreTransaction(String deletedTransactionId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final deletedTransactions = await getDeletedTransactions();
+
+    // Find the deleted transaction
+    final deletedIndex = deletedTransactions.indexWhere((dt) => dt.id == deletedTransactionId);
+    if (deletedIndex == -1) return;
+
+    final deletedTransaction = deletedTransactions[deletedIndex];
+
+    // Restore the transaction
+    await saveTransaction(deletedTransaction.transaction);
+
+    // Remove from deleted history
+    deletedTransactions.removeAt(deletedIndex);
+    final deletedJson = deletedTransactions.map((dt) => dt.toJson()).toList();
+    await prefs.setString(_deletedTransactionsKey, json.encode(deletedJson));
+  }
+
+  // Permanently delete from history
+  static Future<void> permanentlyDeleteTransaction(String deletedTransactionId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final deletedTransactions = await getDeletedTransactions();
+
+    deletedTransactions.removeWhere((dt) => dt.id == deletedTransactionId);
+
+    final deletedJson = deletedTransactions.map((dt) => dt.toJson()).toList();
+    await prefs.setString(_deletedTransactionsKey, json.encode(deletedJson));
   }
 
   // Get recent transaction notes
